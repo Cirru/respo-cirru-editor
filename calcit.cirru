@@ -501,7 +501,7 @@
               , Bool (-> respo.schema/Component) (:generics HostOp) (:features :io :js-ffi :state)
         'create-number-pattern $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn create-number-pattern ()
-            unsafe-coerce (new js/RegExp |-?[\d\.]+) cirru-editor.comp.token/RegExpHost
+            js-cast (new js/RegExp |-?[\d\.]+) 'cirru-editor.comp.token/RegExpHost
           :examples $ []
           :schema $ quote $ Fn (-> RegExpHost) (:features :js-ffi)
         'on-click $ %{} 'CodeEntry (:doc |)
