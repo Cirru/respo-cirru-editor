@@ -1162,9 +1162,8 @@
           :examples $ []
           :schema $ quote UnionDef
         'Coord $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ def Coord ([])
+          :code $ quote $ deftype Coord (List Number)
           :examples $ []
-          :schema $ quote $ List Number
         'Cursor $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def Cursor ([])
           :examples $ []
@@ -1209,9 +1208,8 @@
           :examples $ []
           :schema $ quote $ List CirruNode
         'Store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ def Store ({})
+          :code $ quote $ deftype Store (Map Tag Dynamic)
           :examples $ []
-          :schema $ quote $ Map Tag Dynamic
         'Style $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def Style ({})
           :examples $ []
