@@ -366,8 +366,8 @@
           :code $ quote $ defn on-mousedown (e d!)
             let
                 event $ js-ffi.browser/event-host $ :event e
-                target $ js-get event :target
-                current $ js-get event :current-target
+                target $ calcit.js/js-get event :target
+                current $ calcit.js/js-get event :current-target
               if (identical? target current)
                 match (js-nullish->option target)
                   (:some element)
@@ -380,8 +380,8 @@
           :code $ quote $ defn on-mouseup (e d!)
             let
                 event $ js-ffi.browser/event-host $ :event e
-                target $ js-get event :target
-                current $ js-get event :current-target
+                target $ calcit.js/js-get event :target
+                current $ calcit.js/js-get event :current-target
               if (identical? target current)
                 match (js-nullish->option target)
                   (:some element)
@@ -501,7 +501,7 @@
               , Bool (-> respo.schema/Component) (:generics HostOp) (:features :io :js-ffi :state)
         'create-number-pattern $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn create-number-pattern ()
-            js-cast (new js/RegExp |-?[\d\.]+) 'cirru-editor.comp.token/RegExpHost
+            js-cast (calcit.js/new js/RegExp |-?[\d\.]+) 'cirru-editor.comp.token/RegExpHost
           :examples $ []
           :schema $ quote $ Fn (-> RegExpHost) (:features :js-ffi)
         'on-click $ %{} 'CodeEntry (:doc |)
@@ -797,7 +797,7 @@
           :schema $ quote $ Fn schema/DemoOp (-> Unit) (:features :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
             render-app!
             add-watch! *store :changes $ fn (s p) (render-app!)
@@ -1443,7 +1443,7 @@
           :schema $ quote $ Ref (Option js-ffi.canvas-batches/CanvasContextHost)
         'create-context $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn create-context ()
-            if (exists? js/document)
+            if (calcit.js/exists? js/document)
               js-ffi.canvas-batches/surface-2d-context $ js-ffi.canvas-batches/dom-canvas-create 300 150
               , None
           :examples $ []
@@ -1455,7 +1455,7 @@
             match @*ctx
               (:some ctx)
                 do
-                  js-set ctx :font $ str font-size "|px " font-family
+                  calcit.js/js-set ctx :font $ str font-size "|px " font-family
                   .-width $ ctx .measure-text content
               (:none)
                 + 4 $ * (.len content) 9
