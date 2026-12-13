@@ -13,10 +13,12 @@
         'comp-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-container (store)
             let
-                states $ decode-map-as
-                    cirru-editor.schema/map-field store :states
-                    , .unwrap-or $ {}
-                  quote respo.schema/States
+                states $ match (cirru-editor.schema/map-field store :states)
+                  (:some s)
+                    match s
+                      (Map m) m
+                      _ $ {}
+                  (:none) ({})
               div
                 {} $ :class-name style-container
                 comp-editor states store on-update! on-command
@@ -786,10 +788,9 @@
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op) (; println |dispatch: op op-data)
             match op
-              (:save d)
-                reset! *store $ decode-map-as d $ quote cirru-editor.schema/Store
+              (:save d) (reset! *store d)
               (:states cursor s)
-                reset! *store $ decode-map-as (update-states @*store cursor s) (quote cirru-editor.schema/Store)
+                reset! *store $ update-states @*store cursor s
               _ @*store
             reset! *touched true
             , &unit
@@ -816,11 +817,15 @@
               do (remove-watch! *store :changes) (clear-cache!)
                 add-watch! *store :changes $ fn (s p) (render-app!)
                 render-app!
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    show-hud! $ js-cast hud! $ Fn String String (-> Unit)
+                  show-hud! |ok~ |Ok
+              let
+                  show-hud-err! $ js-cast hud! $ Fn String JsObject (-> Unit)
+                show-hud-err! |error build-errors
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render-with! (mount-target)
@@ -853,7 +858,7 @@
                 (:some node) node
                 (:none) ([])
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
           :tests $ [] $ %{} 'TestEntry (:name |unwraps-expression-for-clipboard)
             :code $ quote $ let
                 snapshot $ {}
@@ -871,7 +876,7 @@
               cirru-editor.modifier.tree/remove-node (assoc snapshot :clipboard clipboard)
                 if (.empty? coord) ([] 0) coord
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'paste $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn paste (snapshot coord)
             let
@@ -879,7 +884,7 @@
                 clipboard $ cirru-editor.schema/read-snapshot-node snapshot :clipboard
               assoc snapshot :tree $ cirru-editor.schema/replace-node-at-path tree coord clipboard
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns cirru-editor.modifier.command
           :require $ cirru-editor.util :refer $ zero?
@@ -964,7 +969,7 @@
                     .append parent-coord $ inc position
                     , 0
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'after-token $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn after-token (snapshot coord)
             if (.empty? coord)
@@ -989,7 +994,7 @@
                     .slice siblings (inc position) None
                   , :focus $ .append parent-coord $ inc position
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'append-expression $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn append-expression (snapshot coord)
             let
@@ -999,7 +1004,7 @@
                 assoc :tree $ cirru-editor.schema/replace-node-at-path tree coord $ .append children |
                 assoc :focus $ .append coord $ .len children
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'before-expression $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn before-expression (snapshot coord)
             if (.empty? coord) snapshot $ let
@@ -1015,7 +1020,7 @@
                   .slice siblings position None
                 , :focus $ .append coord 0
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'before-token $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn before-token (snapshot coord)
             if (.empty? coord) snapshot $ let
@@ -1029,7 +1034,7 @@
                 [] |
                 .slice siblings position None
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'duplicate-expression $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn duplicate-expression (snapshot coord)
             if (.empty? coord) snapshot $ let
@@ -1044,17 +1049,17 @@
                   .slice siblings position None
                 , :focus $ .append parent-coord $ inc position
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'fold-node $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn fold-node (snapshot coord)
             let
                 tree $ cirru-editor.schema/read-snapshot-node snapshot :tree
                 node $ .unwrap-or (cirru-editor.schema/node-at-path tree coord) ([])
-              merge snapshot $ {}
-                :tree $ cirru-editor.schema/replace-node-at-path tree coord $ [] node
-                :focus $ .append coord 0
+              -> snapshot
+                assoc :tree $ cirru-editor.schema/replace-node-at-path tree coord $ [] node
+                assoc :focus $ .append coord 0
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
           :tests $ [] $ %{} 'TestEntry (:name |preserves-snapshot-fields)
             :code $ quote $ let
                 before $ {}
@@ -1075,7 +1080,7 @@
                 assoc :tree $ cirru-editor.schema/replace-node-at-path tree coord $ .prepend children |
                 assoc :focus $ .append coord 0
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'remove-node $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn remove-node (snapshot coord)
             if (.empty? coord) snapshot $ let
@@ -1084,24 +1089,25 @@
                   dec $ .len coord
                 position $ .unwrap-or (.last coord) 0
                 siblings $ cirru-editor.schema/node-children $ .unwrap-or (cirru-editor.schema/node-at-path tree parent-coord) ([])
-              assoc
-                assoc snapshot :tree $ cirru-editor.schema/replace-node-at-path tree parent-coord $ cond
+                next-siblings $ cond
                     = 1 $ .len siblings
-                    []
+                    assert-type ([]) (List cirru-editor.schema/CirruNode)
                   (zero? position) (.rest siblings)
                   (= position (dec (.len siblings)))
                     .slice siblings 0 $ Some position
                   true $ concat
                     .slice siblings 0 $ Some position
                     .slice siblings (inc position) None
+              assoc
+                assoc snapshot :tree $ cirru-editor.schema/replace-node-at-path tree parent-coord next-siblings
                 , :focus $ if (zero? position) parent-coord $ .append parent-coord (dec position)
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'tree-reset $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn tree-reset (snapshot tree)
             assoc (assoc snapshot :tree tree) :focus $ []
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) cirru-editor.schema/CirruNode (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store cirru-editor.schema/CirruNode (-> cirru-editor.schema/Store)
         'unfold-expression $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn unfold-expression (snapshot coord)
             if (.empty? coord) snapshot $ let
@@ -1124,7 +1130,7 @@
                   , expression
                     .slice siblings (inc position) None
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'unfold-token $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn unfold-token (snapshot coord)
             if (.empty? coord) snapshot $ let
@@ -1141,17 +1147,16 @@
                     , :focus parent-coord
                 , snapshot
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (List Number) (-> cirru-editor.schema/Store) (:generics V)
+          :schema $ quote $ Fn cirru-editor.schema/Store (List Number) (-> cirru-editor.schema/Store)
         'update-token $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn update-token (snapshot op-data)
             let[] (coord new-token) op-data $ let
                 tree $ cirru-editor.schema/read-snapshot-node snapshot :tree
               assoc snapshot :tree $ cirru-editor.schema/replace-node-at-path tree coord new-token
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V)
+          :schema $ quote $ Fn cirru-editor.schema/Store
             Tuple (List Number) String
             -> cirru-editor.schema/Store
-            :generics V
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns cirru-editor.modifier.tree
           :require $ cirru-editor.util :refer $ zero? pos? subvec cons
@@ -1202,18 +1207,18 @@
         'Event $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def Event ({})
           :examples $ []
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote $ Map Tag respo.schema/StateValue
         'Expression $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def Expression ([])
           :examples $ []
           :schema $ quote $ List CirruNode
         'Store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftype Store (Map Tag Dynamic)
+          :code $ quote $ deftype Store (Map Tag respo.schema/StateValue)
           :examples $ []
         'Style $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def Style ({})
           :examples $ []
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote $ Map Tag respo.schema/StateValue
         'map-field $ %{} 'CodeEntry
           :doc "|Read an optional Map field while preserving the value type."
           :code $ quote $ defn map-field (data key) (get data key)
@@ -1456,7 +1461,7 @@
               (:some ctx)
                 do
                   calcit.js/js-set ctx :font $ str font-size "|px " font-family
-                  .-width $ ctx .measure-text content
+                  js-ffi.contract/expect-number |TextMetrics.width $ .-width $ ctx .measure-text content
               (:none)
                 + 4 $ * (.len content) 9
           :examples $ []
