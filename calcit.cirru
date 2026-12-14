@@ -780,7 +780,7 @@
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store schema/store
           :examples $ []
-          :schema $ quote $ Ref schema/Store (:open :cache)
+          :schema $ quote $ Ref schema/Store
         '*touched $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *touched false
           :examples $ []
@@ -793,15 +793,15 @@
                 reset! *store $ update-states @*store cursor s
               _ @*store
             reset! *touched true
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/DemoOp (-> Unit) (:features :state)
+          :schema $ quote $ Fn schema/DemoOp (-> Unit) (:features :io :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
             render-app!
-            add-watch! *store :changes $ fn (s p) (render-app!)
             println "|app started!"
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -814,9 +814,7 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *store :changes) (clear-cache!)
-                add-watch! *store :changes $ fn (s p) (render-app!)
-                render-app!
+              do (clear-cache!) (render-app!)
                 let
                     show-hud! $ js-cast hud! $ Fn String String (-> Unit)
                   show-hud! |ok~ |Ok
