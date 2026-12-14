@@ -780,7 +780,7 @@
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store schema/store
           :examples $ []
-          :schema $ quote $ Ref schema/Store
+          :schema $ quote $ Ref schema/Store (:open :cache)
         '*touched $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *touched false
           :examples $ []
