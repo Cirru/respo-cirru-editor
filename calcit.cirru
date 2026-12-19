@@ -21,7 +21,9 @@
                   (:none) ({})
               div
                 {} $ :class-name style-container
-                comp-editor states store on-update! on-command
+                comp-editor states store on-update! on-command $ fn (cursor next-state)
+                  fn-type $ Fn (List respo.schema/CoordKey) Bool $ -> cirru-editor.schema/DemoOp
+                  cirru-editor.schema/DemoOp :states cursor next-state
           :examples $ []
           :schema $ quote $ Fn cirru-editor.schema/Store (-> respo.schema/Component) (:features :io :state)
         'on-command $ %{} 'CodeEntry (:doc |)
@@ -53,7 +55,7 @@
     'cirru-editor.comp.editor $ %{} 'FileEntry
       :defs $ {}
         'comp-editor $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defcomp comp-editor (states snapshot on-update! on-command)
+          :code $ quote $ defcomp comp-editor (states snapshot on-update! on-command state-op)
             div
               {} $ :class-name style-editor
               div
@@ -71,7 +73,7 @@
                         , .unwrap-or $ []
                       List Number
                     handle-command on-command snapshot
-                    , true false
+                    , true false state-op
               ; comp-inspect snapshot $ {} (:bottom 0) (:left 0)
           :examples $ []
           :schema $ quote $ Fn respo.schema/States cirru-editor.schema/Store
@@ -82,12 +84,13 @@
             Fn cirru-editor.schema/Store
               Fn *dispatch-op $ -> Unit
               , respo.schema/RespoEvent (-> Unit) (:features :io :js-ffi)
+            Fn (List respo.schema/CoordKey) Bool $ -> *dispatch-op
             -> respo.schema/Component
             :features :io :state
         'handle-command $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn handle-command (on-command snapshot)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op $ -> Unit
                 -> Unit
               on-command snapshot dispatch! e
@@ -106,7 +109,7 @@
         'handle-update $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn handle-update (snapshot on-update!)
             fn (op dispatch!)
-              hint-fn $ Fn cirru-editor.schema/EditOp
+              fn-type $ Fn cirru-editor.schema/EditOp
                 Fn *dispatch-op $ -> Unit
                 -> Unit
               on-update! (edit-typed snapshot op) dispatch!
@@ -150,7 +153,7 @@
           :schema $ quote UnionDef
         'comp-expression $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-expression
-            states expression modify! coord level tail? focus on-command head? inline?
+            states expression modify! coord level tail? focus on-command head? inline? state-op
             let
                 exp-size $ .len expression
                 cursor $ decode-map-as
@@ -161,10 +164,10 @@
                   .unwrap-or (cirru-editor.schema/map-field states :data) false
                   quote Bool
                 toggle-fold! $ fn (e dispatch!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn *dispatch-op $ -> Unit
                     -> Unit
-                  dispatch! $ :: :states cursor $ not state
+                  dispatch! $ state-op cursor $ not state
               if state
                 div
                   {} (:class-name style-folded) (:on-click toggle-fold!)
@@ -212,7 +215,9 @@
                                     and (not tail?)
                                       = (dec exp-size) idx
                                       or (= prev-kind :leaf) (= prev-kind :inline-expr)
-                                    , child-focus on-command child-head? $ or (= kind :inline-expr) (= kind :leaf)
+                                    , child-focus on-command child-head?
+                                      or (= kind :inline-expr) (= kind :leaf)
+                                      , state-op
                             next-acc $ .append acc pair
                           ; println |kinds: prev-kind kind "| at " item
                           recur next-acc (inc idx) es kind
@@ -228,7 +233,10 @@
                 Fn *dispatch-op $ -> Unit
                 -> Unit
                 :features :io :js-ffi
-              , Bool Bool (-> respo.schema/Component) (:features :io :js-ffi :state)
+              , Bool Bool
+                Fn (List respo.schema/CoordKey) Bool $ -> *dispatch-op
+                -> respo.schema/Component
+                :features :io :js-ffi :state
         'node-kind $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn node-kind (node prev-kind)
             match node
@@ -265,7 +273,7 @@
         'on-click $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-click (modify! coord focus)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op $ -> Unit
                 -> Unit
               if (not= coord focus)
@@ -286,7 +294,7 @@
         'on-keydown $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-keydown (modify! coord on-command toggle-fold!)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn HostOp $ -> Unit
                 -> Unit
               let
@@ -509,7 +517,7 @@
         'on-click $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-click (modify! coord focus)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn HostOp $ -> Unit
                 -> Unit
               if (not= coord focus)
@@ -531,7 +539,7 @@
         'on-input $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-input (modify! coord)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn HostOp $ -> Unit
                 -> Unit
               modify!
@@ -556,7 +564,7 @@
         'on-keydown $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-keydown (modify! coord token on-command)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn HostOp $ -> Unit
                 -> Unit
               let
@@ -1333,7 +1341,7 @@
         'deep? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn deep? (expression)
             any? expression $ fn (item)
-              hint-fn $ Fn cirru-editor.schema/CirruNode $ -> Bool
+              fn-type $ Fn cirru-editor.schema/CirruNode $ -> Bool
               match item
                 (String _text) false
                 (List _children) true
@@ -1346,7 +1354,7 @@
         'shallow? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn shallow? (expression)
             every? expression $ fn (item)
-              hint-fn $ Fn cirru-editor.schema/CirruNode $ -> Bool
+              fn-type $ Fn cirru-editor.schema/CirruNode $ -> Bool
               match item
                 (String _text) true
                 (List _children) false
@@ -1359,7 +1367,7 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn focus! ()
             js-ffi.browser/request-animation-frame! $ fn (timestamp)
-              hint-fn $ Fn Number $ -> Unit
+              fn-type $ Fn Number $ -> Unit
               match (js-ffi.browser/query-selector |.editor-focused)
                 (:some element)
                   let
