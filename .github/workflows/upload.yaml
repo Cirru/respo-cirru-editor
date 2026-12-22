@@ -39,12 +39,12 @@ jobs:
       uses: calcit-lang/setup-calcit@aab12ef8046e89eeb59e1b1d78b3b84c5fde903d # v1.5.2
       with:
         tools: calcit,caps
-        caps-version: "0.1.2"
+        caps-version: "0.2.0"
         deps-file: deps.cirru
 
     - name: Resolve immutable dependencies
       run: |
-        caps --strict --ci
+        caps --strict --ci --locked
         yarn install --immutable
         caps verify --toolchain
 
